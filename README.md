@@ -73,3 +73,6 @@ Each button shows a concrete input and the resulting output (parameters are show
 ## MCP
 
 The same tools are available through the bundled MCP stdio server. See [engineer.md](engineer.md) for client setup.
+
+
+
