@@ -1,0 +1,251 @@
+{
+  "name": "linewrangler",
+  "displayName": "LineWrangler",
+  "description": "Deterministic line surgery, list operations, delimiter slicing, XML namespace cleanup, and Base64/URL tools.",
+  "version": "0.0.1",
+  "engines": {
+    "vscode": "^1.146.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "license": "MIT",
+  "icon": "./media/icon.png",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/liukonen/LineWrangler.git"
+  },
+  "homepage": "https://github.com/liukonen/LineWrangler",
+  "contributes": {
+    "commands": [
+      {
+        "command": "linewrangler.distinctLines",
+        "title": "Distinct Lines",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.duplicateLines",
+        "title": "Duplicate Lines",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.matchingLines",
+        "title": "Matching Lines (blank-line-separated lists)",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.sortAsc",
+        "title": "Sort Lines Ascending",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.sortDesc",
+        "title": "Sort Lines Descending",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.parseList",
+        "title": "Join Lines",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.splitToLines",
+        "title": "Split to Lines",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.trimLines",
+        "title": "Trim Lines",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.trimLeft",
+        "title": "Trim Left",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.trimRight",
+        "title": "Trim Right",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.singleLine",
+        "title": "Single Line",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.minifyText",
+        "title": "Collapse Whitespace",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.toUpper",
+        "title": "To Upper",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.toLower",
+        "title": "To Lower",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.cutAtFirstLeft",
+        "title": "Cut At First (Left)",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.cutAtFirstRight",
+        "title": "Cut At First (Right)",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.cutAtLastLeft",
+        "title": "Cut At Last (Left)",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.cutAtLastRight",
+        "title": "Cut At Last (Right)",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.appendStart",
+        "title": "Append Start",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.appendEnd",
+        "title": "Append End",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.removeXmlNamespaces",
+        "title": "Remove XML Namespaces",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.base64Encode",
+        "title": "Base64 Encode",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.base64Decode",
+        "title": "Base64 Decode",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.urlEncode",
+        "title": "URL Encode",
+        "category": "LineWrangler"
+      },
+      {
+        "command": "linewrangler.urlDecode",
+        "title": "URL Decode",
+        "category": "LineWrangler"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "linewrangler",
+          "title": "LineWrangler",
+          "icon": "./media/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "linewrangler": [
+        {
+          "id": "linewrangler-sidebar",
+          "name": "LineWrangler",
+          "type": "webview"
+        }
+      ]
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "linewrangler.mcp-server",
+        "label": "LineWrangler MCP"
+      }
+    ],
+    "submenus": [
+      {
+        "id": "linewrangler.submenu",
+        "label": "LineWrangler"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "submenu": "linewrangler.submenu",
+          "group": "1_modification"
+        }
+      ],
+      "linewrangler.submenu": [
+        { "command": "linewrangler.distinctLines" },
+        { "command": "linewrangler.duplicateLines" },
+        { "command": "linewrangler.matchingLines" },
+        { "command": "linewrangler.sortAsc" },
+        { "command": "linewrangler.sortDesc" },
+        { "command": "linewrangler.parseList" },
+        { "command": "linewrangler.splitToLines" },
+        { "command": "linewrangler.trimLines" },
+        { "command": "linewrangler.trimLeft" },
+        { "command": "linewrangler.trimRight" },
+        { "command": "linewrangler.singleLine" },
+        { "command": "linewrangler.minifyText" },
+        { "command": "linewrangler.toUpper" },
+        { "command": "linewrangler.toLower" },
+        { "command": "linewrangler.cutAtFirstLeft" },
+        { "command": "linewrangler.cutAtFirstRight" },
+        { "command": "linewrangler.cutAtLastLeft" },
+        { "command": "linewrangler.cutAtLastRight" },
+        { "command": "linewrangler.appendStart" },
+        { "command": "linewrangler.appendEnd" },
+        { "command": "linewrangler.removeXmlNamespaces" },
+        { "command": "linewrangler.base64Encode" },
+        { "command": "linewrangler.base64Decode" },
+        { "command": "linewrangler.urlEncode" },
+        { "command": "linewrangler.urlDecode" }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run package",
+    "compile": "npm run check-types && npm run lint && node esbuild.js",
+    "watch": "npm-run-all -p watch:*",
+    "watch:esbuild": "node esbuild.js --watch",
+    "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
+    "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "compile-tests": "tsc -p . --outDir out",
+    "watch-tests": "tsc -p . -w --outDir out",
+    "pretest": "npm run compile-tests && npm run compile && npm run lint",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint src",
+    "test": "vscode-test",
+    "test:unit": "npm run compile-tests && mocha out/core/transforms.test.js out/mcp/server.test.js"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.146.0",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "24.x",
+    "typescript-eslint": "^8.61.1",
+    "eslint": "^10.5.0",
+    "esbuild": "^0.28.1",
+    "npm-run-all": "^4.1.5",
+    "typescript": "^6.0.3",
+    "@vscode/test-cli": "^0.0.15",
+    "@vscode/test-electron": "^3.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@vscode/vsce": "^4.1.1",
+    "mocha": "^11.8.0"
+  },
+  "overrides": {
+    "diff": "^8.0.4",
+    "serialize-javascript": "^7.0.6"
+  }
+}
