@@ -5,6 +5,8 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened]
+env:
+  GIT_DEFAULT_HASH: sha256
 jobs:
   build:
     name: Build and analyze
