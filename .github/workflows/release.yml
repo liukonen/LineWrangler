@@ -1,73 +1,43 @@
-name: Release Extension
+name: Release VSIX
 
 on:
   push:
     tags:
-      - "publish*"
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
-  id-token: write
+
+env:
+  GIT_DEFAULT_HASH: sha256
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
     steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Increment patch version (0.1.x)
-        id: bump
-        run: |
-          npm version patch --no-git-tag-version
-          NEW_VERSION=$(node -p "require('./package.json').version")
-          TAG="v${NEW_VERSION}"
-          echo "version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-
       - name: Build extension
         run: npm run compile
 
       - name: Package VSIX
-        id: package
-        run: |
-          npx @vscode/vsce package --out linewrangler.vsix
-          echo "vsix_path=linewrangler.vsix" >> "$GITHUB_OUTPUT"
-
-      - name: Commit version bump & push v0.1.x tag to main
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json
-          git commit -m "chore(release): ${{ steps.bump.outputs.tag }} [skip ci]"
-          git tag -a "${{ steps.bump.outputs.tag }}" -m "Release ${{ steps.bump.outputs.tag }}"
-          git push origin main --follow-tags
-
-      - name: Create GitHub Release with VSIX
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.bump.outputs.tag }}
-          name: ${{ steps.bump.outputs.tag }}
-          generate_release_notes: true
-          files: ${{ steps.package.outputs.vsix_path }}
-
-      - name: Publish to VS Code Marketplace
-        run: npx @vscode/vsce publish --packagePath "${{ steps.package.outputs.vsix_path }}" --oidc
-
-      - name: Publish to Open VSX
-        run: npx ovsx publish "${{ steps.package.outputs.vsix_path }}" --trusted-publishing
-
-      - name: Clean up trigger tag
-        run: git push origin :refs/tags/${{ github.ref_name }}
+        run: npx @vscode/vsce package
