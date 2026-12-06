@@ -1,23 +1,25 @@
-name: Release & Publish Extension
-
 on:
   push:
     tags:
       - "v*"
   workflow_dispatch:
 
+env:
+  GIT_DEFAULT_HASH: sha256
+
 permissions:
   contents: write
-  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - name: Checkout SHA-256 repository
+        run: |
+          git init --object-format=sha256
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth=0 origin "+${{ github.ref }}:${{ github.ref }}"
+          git checkout --detach FETCH_HEAD
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -66,7 +68,11 @@ jobs:
           files: ${{ steps.package.outputs.vsix_path }}
 
       - name: Publish to VS Code Marketplace
-        run: npx @vscode/vsce publish --packagePath "${{ steps.package.outputs.vsix_path }}" --oidc
+        run: npx @vscode/vsce publish --packagePath "${{ steps.package.outputs.vsix_path }}"
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
 
       - name: Publish to Open VSX
-        run: npx ovsx publish "${{ steps.package.outputs.vsix_path }}" --trusted-publishing
+        run: npx ovsx publish "${{ steps.package.outputs.vsix_path }}"
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
