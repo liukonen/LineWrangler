@@ -1,8 +1,9 @@
 {
   "name": "linewrangler",
   "displayName": "LineWrangler",
+  "publisher": "LukeLiukonen",
   "description": "Deterministic line surgery, list operations, delimiter slicing, XML namespace cleanup, and Base64/URL tools.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "engines": {
     "vscode": "^1.146.0"
   },
@@ -186,31 +187,81 @@
         }
       ],
       "linewrangler.submenu": [
-        { "command": "linewrangler.distinctLines" },
-        { "command": "linewrangler.duplicateLines" },
-        { "command": "linewrangler.matchingLines" },
-        { "command": "linewrangler.sortAsc" },
-        { "command": "linewrangler.sortDesc" },
-        { "command": "linewrangler.parseList" },
-        { "command": "linewrangler.splitToLines" },
-        { "command": "linewrangler.trimLines" },
-        { "command": "linewrangler.trimLeft" },
-        { "command": "linewrangler.trimRight" },
-        { "command": "linewrangler.singleLine" },
-        { "command": "linewrangler.minifyText" },
-        { "command": "linewrangler.toUpper" },
-        { "command": "linewrangler.toLower" },
-        { "command": "linewrangler.cutAtFirstLeft" },
-        { "command": "linewrangler.cutAtFirstRight" },
-        { "command": "linewrangler.cutAtLastLeft" },
-        { "command": "linewrangler.cutAtLastRight" },
-        { "command": "linewrangler.appendStart" },
-        { "command": "linewrangler.appendEnd" },
-        { "command": "linewrangler.removeXmlNamespaces" },
-        { "command": "linewrangler.base64Encode" },
-        { "command": "linewrangler.base64Decode" },
-        { "command": "linewrangler.urlEncode" },
-        { "command": "linewrangler.urlDecode" }
+        {
+          "command": "linewrangler.distinctLines"
+        },
+        {
+          "command": "linewrangler.duplicateLines"
+        },
+        {
+          "command": "linewrangler.matchingLines"
+        },
+        {
+          "command": "linewrangler.sortAsc"
+        },
+        {
+          "command": "linewrangler.sortDesc"
+        },
+        {
+          "command": "linewrangler.parseList"
+        },
+        {
+          "command": "linewrangler.splitToLines"
+        },
+        {
+          "command": "linewrangler.trimLines"
+        },
+        {
+          "command": "linewrangler.trimLeft"
+        },
+        {
+          "command": "linewrangler.trimRight"
+        },
+        {
+          "command": "linewrangler.singleLine"
+        },
+        {
+          "command": "linewrangler.minifyText"
+        },
+        {
+          "command": "linewrangler.toUpper"
+        },
+        {
+          "command": "linewrangler.toLower"
+        },
+        {
+          "command": "linewrangler.cutAtFirstLeft"
+        },
+        {
+          "command": "linewrangler.cutAtFirstRight"
+        },
+        {
+          "command": "linewrangler.cutAtLastLeft"
+        },
+        {
+          "command": "linewrangler.cutAtLastRight"
+        },
+        {
+          "command": "linewrangler.appendStart"
+        },
+        {
+          "command": "linewrangler.appendEnd"
+        },
+        {
+          "command": "linewrangler.removeXmlNamespaces"
+        },
+        {
+          "command": "linewrangler.base64Encode"
+        },
+        {
+          "command": "linewrangler.base64Decode"
+        },
+        {
+          "command": "linewrangler.urlEncode"
+        },
+        {
+          "command": "linewrangler.urlDecode"
+        }
       ]
     }
   },
@@ -230,19 +281,20 @@
     "test:unit": "npm run compile-tests && mocha out/core/transforms.test.js out/mcp/server.test.js"
   },
   "devDependencies": {
-    "@types/vscode": "^1.146.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "typescript-eslint": "^8.61.1",
-    "eslint": "^10.5.0",
-    "esbuild": "^0.28.1",
-    "npm-run-all": "^4.1.5",
-    "typescript": "^6.0.3",
+    "@types/vscode": "^1.146.0",
     "@vscode/test-cli": "^0.0.15",
     "@vscode/test-electron": "^3.0.0",
-    "@modelcontextprotocol/sdk": "^1.32.2",
     "@vscode/vsce": "^4.1.1",
-    "mocha": "^11.8.0"
+    "esbuild": "^0.28.1",
+    "eslint": "^10.5.0",
+    "mocha": "^11.8.0",
+    "npm-run-all": "^4.1.5",
+    "ovsx": "^1.4.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.61.1"
   },
   "overrides": {
     "diff": "^8.0.4",

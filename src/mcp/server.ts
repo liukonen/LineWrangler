@@ -30,7 +30,7 @@ type ToolResult = { content: [{ type: 'text'; text: string }] };
 
 const server = new McpServer({
 	name: 'linewrangler',
-	version: '0.0.1',
+	version: '0.1.0',
 });
 
 function run(fn: (text: string) => string, args: { text: string }): ToolResult {
