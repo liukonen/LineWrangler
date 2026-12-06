@@ -1,38 +1,23 @@
-name: Publish Latest Tag (Manual)
+name: Release & Publish Extension
 
 on:
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
-  contents: read
-
-env:
-  GIT_DEFAULT_HASH: sha256
+  contents: write
+  id-token: write
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      GIT_DEFAULT_HASH: sha256
     steps:
-      - name: Checkout full history & tags
-        uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          fetch-tags: true
-
-      - name: Resolve latest tag and checkout
-        id: latest_tag
-        run: |
-          git fetch --tags --force
-          LATEST_TAG=$(git describe --tags --abbrev=0)
-          echo "Resolved latest tag: $LATEST_TAG"
-          echo "tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
-          git checkout "$LATEST_TAG"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -43,30 +28,45 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Resolve release tag & version
+        id: meta
+        run: |
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(node -p "require('./package.json').version")"
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Sync package.json version to tag
+        run: |
+          CURRENT=$(node -p "require('./package.json').version")
+          if [[ "${CURRENT}" != "${{ steps.meta.outputs.version }}" ]]; then
+            npm version "${{ steps.meta.outputs.version }}" --no-git-tag-version
+          fi
+
       - name: Build extension
         run: npm run compile
 
       - name: Package VSIX
-        id: vsix
+        id: package
         run: |
-          VERSION_NO_V="${{ steps.latest_tag.outputs.tag#v }}"
-          VSIX_FILE="linewrangler-${VERSION_NO_V}.vsix"
-          npx @vscode/vsce package --out "$VSIX_FILE"
-          echo "file=$VSIX_FILE" >> "$GITHUB_OUTPUT"
+          VSIX_NAME="linewrangler-${{ steps.meta.outputs.version }}.vsix"
+          npx @vscode/vsce package --out "${VSIX_NAME}"
+          echo "vsix_path=${VSIX_NAME}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload VSIX build artifact
-        uses: actions/upload-artifact@v4
+      - name: Create GitHub Release & attach VSIX
+        uses: softprops/action-gh-release@v2
         with:
-          name: linewrangler-vsix-${{ steps.latest_tag.outputs.tag }}
-          path: ${{ steps.vsix.outputs.file }}
-          retention-days: 14
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: ${{ steps.package.outputs.vsix_path }}
 
       - name: Publish to VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx @vscode/vsce publish -i "${{ steps.vsix.outputs.file }}"
+        run: npx @vscode/vsce publish --packagePath "${{ steps.package.outputs.vsix_path }}" --oidc
 
-      - name: Publish to Open VSX Registry
-        env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx ovsx publish "${{ steps.vsix.outputs.file }}"
+      - name: Publish to Open VSX
+        run: npx ovsx publish "${{ steps.package.outputs.vsix_path }}" --trusted-publishing
