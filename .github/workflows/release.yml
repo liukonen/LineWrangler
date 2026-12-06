@@ -4,40 +4,58 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: write
-
+  id-token: write
+  
 env:
   GIT_DEFAULT_HASH: sha256
 
 jobs:
-  release:
+  publish:
     runs-on: ubuntu-latest
-    env:
-      GIT_DEFAULT_HASH: sha256
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: 24
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build extension
+      - name: Build
         run: npm run compile
 
-      - name: Package VSIX
-        run: npx @vscode/vsce package
+      - name: Get Version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Install packaging tools
+        run: |
+          npm install -g @vscode/vsce ovsx
+
+      - name: Package Extension
+        id: package
+        run: |
+          VSIX="linewrangler-${{ steps.version.outputs.version }}.vsix"
+
+          vsce package \
+            --out "$VSIX"
+
+          echo "vsix=$VSIX" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ steps.package.outputs.vsix }}
+          generate_release_notes: true
+
+      - name: Publish VS Marketplace
+        run: npx @vscode/vsce publish
