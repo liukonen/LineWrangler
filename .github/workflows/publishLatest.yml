@@ -65,9 +65,12 @@ jobs:
             --packagePath "${{ steps.package.outputs.vsix }}"
 
       - name: Publish OpenVSX
-        if: ${{ secrets.OVSX_PAT != '' }}
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
         run: |
-          ovsx publish \
-            "${{ steps.package.outputs.vsix }}"
+          if [ -z "$OVSX_PAT" ]; then
+            echo "OVSX_PAT not configured, skipping OpenVSX publish."
+            exit 0
+           fi
+         npx ovsx publish "${{ steps.package.outputs.vsix }}"
+         
