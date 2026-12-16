@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
   
 env:
@@ -59,13 +59,6 @@ jobs:
 
 
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            ${{ steps.package.outputs.vsix }}
-          generate_release_notes: true
-
       - name: Publish to VS Code Marketplace
         run: |
           vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
@@ -76,3 +69,18 @@ jobs:
           ovsx publish \
             "${{ steps.package.outputs.vsix }}" \
             --trusted-publishing
+
+      # - name: Create GitHub Release
+      #   uses: softprops/action-gh-release@v2
+      #   with:
+      #     files: |
+      #       ${{ steps.package.outputs.vsix }}
+      #     generate_release_notes: true
+
+      - name: Attach VSIX to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: ${{ steps.package.outputs.vsix }}
+          generate_release_notes: false
+          fail_on_unmatched_files: true
