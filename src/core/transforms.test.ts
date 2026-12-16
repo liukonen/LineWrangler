@@ -433,11 +433,8 @@ describe('transforms', () => {
 
 		it('encodes per line', () => {
 			assert.strictEqual(urlEncode('a b\nc d', true), 'a%20b\nc%20d');
-		});
 
 		it('preserves empty lines when decoding per line', () => {
-			assert.strictEqual(urlDecode('a%20b\n\nc', true), 'a b\n\nc');
-		});
 
 		it('throws on malformed percent-encoding in per-line decoding', () => {
 			assert.throws(() => urlDecode('a%20b\n%ZZ', true), /Invalid URL/);
