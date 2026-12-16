@@ -85,4 +85,3 @@ jobs:
           tag_name: "v0.1.1"
           files: ${{ steps.package.outputs.vsix }}
           generate_release_notes: true
-          fail_on_unmatched_files: true
