@@ -3,7 +3,7 @@
   "displayName": "LineWrangler",
   "publisher": "LukeLiukonen",
   "description": "Deterministic line surgery, list operations, delimiter slicing, XML namespace cleanup, and Base64/URL tools.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "engines": {
     "vscode": "^1.150.0"
   },

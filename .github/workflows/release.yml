@@ -6,7 +6,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
   id-token: write
   
 env:
@@ -36,6 +36,15 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
+      - name: Verify Tag Matches Version
+        run: |
+          EXPECTED="v${{ steps.version.outputs.version }}"
+
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match $EXPECTED"
+            exit 1
+          fi
+
       - name: Install packaging tools
         run: |
           npm install -g @vscode/vsce ovsx
@@ -45,10 +54,10 @@ jobs:
         run: |
           VSIX="linewrangler-${{ steps.version.outputs.version }}.vsix"
 
-          vsce package \
-            --out "$VSIX"
-
+          vsce package --out "$VSIX"
           echo "vsix=$VSIX" >> $GITHUB_OUTPUT
+
+
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -57,5 +66,13 @@ jobs:
             ${{ steps.package.outputs.vsix }}
           generate_release_notes: true
 
-      - name: Publish VS Marketplace
-        run: npx @vscode/vsce publish
+      - name: Publish to VS Code Marketplace
+        run: |
+          vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
+
+
+      - name: Publish to Open VSX
+        run: |
+          ovsx publish \
+            "${{ steps.package.outputs.vsix }}" \
+            --trusted-publishing
