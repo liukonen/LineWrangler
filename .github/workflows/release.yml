@@ -65,11 +65,11 @@ jobs:
       #     vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
 
 
-      - name: Publish to Open VSX
-        run: |
-          ovsx publish \
-            "${{ steps.package.outputs.vsix }}" \
-            --trusted-publishing
+      #- name: Publish to Open VSX
+      #  run: |
+      #    ovsx publish \
+      #      "${{ steps.package.outputs.vsix }}" \
+      #      --trusted-publishing
 
       # - name: Create GitHub Release
       #   uses: softprops/action-gh-release@v2
@@ -81,7 +81,8 @@ jobs:
       - name: Attach VSIX to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
+          #tag_name: ${{ github.ref_name }}
+          tag_name: "v0.1.1"
           files: ${{ steps.package.outputs.vsix }}
-          generate_release_notes: false
+          generate_release_notes: true
           fail_on_unmatched_files: true
