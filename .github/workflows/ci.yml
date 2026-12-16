@@ -61,4 +61,4 @@ jobs:
           retention-days: 14
 
       - name: Run integration tests
-        run: npm test
+        run: xvfb-run -a npm test
