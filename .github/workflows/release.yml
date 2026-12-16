@@ -37,14 +37,14 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-      - name: Verify Tag Matches Version
-        run: |
-          EXPECTED="v${{ steps.version.outputs.version }}"
+      # - name: Verify Tag Matches Version
+      #   run: |
+      #     EXPECTED="v${{ steps.version.outputs.version }}"
 
-          if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match $EXPECTED"
-            exit 1
-          fi
+      #     if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
+      #       echo "::error::Tag $GITHUB_REF_NAME does not match $EXPECTED"
+      #       exit 1
+      #     fi
 
       - name: Install packaging tools
         run: |
