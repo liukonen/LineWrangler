@@ -31,7 +31,7 @@ const SIDEBAR_COMMANDS = new Set([
 	'linewrangler.splitToLines',
 ]);
 
-function escapeHtmlAttribute(value: string): string {
+export function escapeHtmlAttribute(value: string): string {
 	return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
