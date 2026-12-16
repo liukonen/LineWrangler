@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -59,9 +60,9 @@ jobs:
 
 
 
-      - name: Publish to VS Code Marketplace
-        run: |
-          vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
+      # - name: Publish to VS Code Marketplace
+      #   run: |
+      #     vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
 
 
       - name: Publish to Open VSX
