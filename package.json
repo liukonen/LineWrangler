@@ -280,31 +280,29 @@
     "test": "vscode-test",
     "test:unit": "npm run compile-tests && mocha out/core/transforms.test.js out/mcp/server.test.js",
     "test:coverage": "npm run compile-tests && npx c8 --all --check-coverage --lines 100 --functions 100 --branches 100 --statements 100 mocha out/core/transforms.test.js out/mcp/server.test.js",
-    "test:all": "npm run test:unit && npm test"
+    "test:all": "npm run test:unit && npm test",
+    "check-coverage": "npx c8 check-coverage"
+
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "@types/vscode": "^1.146.0",
+    "@types/vscode": "^1.150.0",
     "@vscode/test-cli": "^0.0.16",
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.1",
-    "eslint": "^10.5.0",
-    "mocha": "^11.8.0",
+    "eslint": "^10.17.0",
+    "mocha": "^12.0.3",
     "npm-run-all2": "^5.0.0",
-    "ovsx": "^1.4.0",
+    "ovsx": "^1.5.0",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.61.1",
-    "c8": "^11.0.0",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint src",
-    "test": "vscode-test",
-    "test:unit": "npm run compile-tests && mocha out/core/transforms.test.js out/mcp/server.test.js",
-    "test:coverage": "npm run compile-tests && npx c8 --all --check-coverage --lines 100 --functions 100 --branches 100 --statements 100 mocha out/core/transforms.test.js out/mcp/server.test.js",
-    "test:all": "npm run test:unit && npm test",
-    "check-coverage": "npx c8 check-coverage"
+    "typescript-eslint": "^8.76.0",
+    "c8": "^12.0.0"
+    
+    
+
   },
   "c8": {
     "all": true,
