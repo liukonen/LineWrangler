@@ -348,6 +348,22 @@ describe('transforms', () => {
 		it('handles tag with unquoted attribute trailing into content', () => {
 			assert.strictEqual(removeXmlNamespaces('<root attr=value>x</root>'), '<root attr=value>x</root>');
 		});
+
+		it('preserves CDATA without closing tag', () => {
+			assert.strictEqual(removeXmlNamespaces('<![CDATA[unclosed tag>'), '<![CDATA[unclosed tag>');
+		});
+
+		it('preserves comment without closing tag', () => {
+			assert.strictEqual(removeXmlNamespaces('<!-- unclosed comment'), '<!-- unclosed comment');
+		});
+
+		it('preserves tag without closing', () => {
+			assert.strictEqual(removeXmlNamespaces('<root x="value">'), '<root x="value">');
+		});
+
+		it('preserves multiple spaces in attribute', () => {
+			assert.strictEqual(removeXmlNamespaces('<root attr   =   "value" >'), '<root attr   =   "value" >');
+		});
 	});
 
 		describe('parseList edge cases', () => {
@@ -397,6 +413,10 @@ describe('transforms', () => {
 			assert.strictEqual(base64Encode(''), '');
 			assert.strictEqual(base64Decode(''), '');
 		});
+
+		it('decodes empty per-line payload', () => {
+			assert.strictEqual(base64Decode('\n', true), '\n');
+		});
 	});
 
 	describe('url', () => {
@@ -409,6 +429,10 @@ describe('transforms', () => {
 		it('decodes per line', () => {
 			assert.strictEqual(urlDecode('a%20b\nc%20d', true), 'a b\nc d');
 			assert.strictEqual(urlDecode('a b\r\nc%20d', false), 'a b\r\nc d');
+		});
+
+		it('encodes per line', () => {
+			assert.strictEqual(urlEncode('a b\nc d', true), 'a%20b\nc%20d');
 		});
 
 		it('preserves empty lines when decoding per line', () => {
