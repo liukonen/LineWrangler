@@ -168,6 +168,7 @@ describe('transforms', () => {
 			assert.strictEqual(parseList('a,,b', { mode: 'delimitedToLines', delimiter: ',', skipEmpty: false }), 'a\n\nb');
 			assert.strictEqual(parseList('a,,b', { mode: 'delimitedToLines', delimiter: ',' }), 'a\nb');
 			assert.throws(() => parseList('"unterminated', { mode: 'delimitedToLines', delimiter: ',', quote: '"' }), /unterminated/);
+		assert.strictEqual(parseList('a\\"b', { mode: 'delimitedToLines', delimiter: ',', quote: '"' }), 'a"b');
 		});
 
 		it('returns input when delimiter is empty for delimitedToLines', () => {
@@ -323,7 +324,43 @@ describe('transforms', () => {
 		});
 	});
 
-	describe('base64', () => {
+	describe('xml-edge-cases', () => {
+		it('preserves XML processing instructions', () => {
+			assert.strictEqual(removeXmlNamespaces('<?xml version="1.0"?><root>x</root>'), '<?xml version="1.0"?><root>x</root>');
+		});
+
+		it('preserves XML comments', () => {
+			assert.strictEqual(removeXmlNamespaces('<!-- a comment --><root>x</root>'), '<!-- a comment --><root>x</root>');
+		});
+
+		it('handles unterminated tag gracefully', () => {
+			assert.strictEqual(removeXmlNamespaces('<bad tag'), '<bad tag');
+		});
+
+		it('parses malformed attribute without name', () => {
+			assert.strictEqual(removeXmlNamespaces('<root =>>x</root>'), '<root =>>x</root>');
+		});
+
+		it('parses unquoted attribute values', () => {
+			assert.strictEqual(removeXmlNamespaces('<root xmlns=x>x</root>'), '<root>x</root>');
+		});
+
+		it('handles tag with unquoted attribute trailing into content', () => {
+			assert.strictEqual(removeXmlNamespaces('<root attr=value>x</root>'), '<root attr=value>x</root>');
+		});
+	});
+
+		describe('parseList edge cases', () => {
+			it('uses preserveDelimiter with non-empty value', () => {
+				assert.strictEqual(parseList('a b c', { mode: 'delimitedToLines', delimiter: ' ', preserveDelimiter: true }), 'a\nb\nc');
+			});
+
+			it('preserveDelimiter skips empty value', () => {
+				assert.strictEqual(parseList('a  c', { mode: 'delimitedToLines', delimiter: ' ', preserveDelimiter: true }), 'a\nc');
+			});
+		});
+
+		describe('base64', () => {
 		it('encodes and decodes UTF-8 text', () => {
 			const encoded = base64Encode('héllo');
 			assert.strictEqual(encoded, Buffer.from('héllo', 'utf8').toString('base64'));
@@ -341,6 +378,15 @@ describe('transforms', () => {
 			assert.throws(() => base64Decode('***not-base64***'), /Invalid Base64/);
 			assert.throws(() => base64Decode('A'), /Invalid Base64/);
 			assert.throws(() => base64Decode('/w=='), /valid UTF-8/);
+		});
+
+		it('throws on base64 strings with misplaced padding', () => {
+			assert.throws(() => base64Decode('A=='), /Invalid Base64/);
+			assert.throws(() => base64Decode('AAAAA='), /Invalid Base64/);
+		});
+
+		it('throws on non-canonical padding bits', () => {
+			assert.throws(() => base64Decode('QR=='), /non-canonical padding bits/);
 		});
 
 		it('decodes per-line payloads with CRLF preserved', () => {
@@ -363,6 +409,14 @@ describe('transforms', () => {
 		it('decodes per line', () => {
 			assert.strictEqual(urlDecode('a%20b\nc%20d', true), 'a b\nc d');
 			assert.strictEqual(urlDecode('a b\r\nc%20d', false), 'a b\r\nc d');
+		});
+
+		it('preserves empty lines when decoding per line', () => {
+			assert.strictEqual(urlDecode('a%20b\n\nc', true), 'a b\n\nc');
+		});
+
+		it('throws on malformed percent-encoding in per-line decoding', () => {
+			assert.throws(() => urlDecode('a%20b\n%ZZ', true), /Invalid URL/);
 		});
 
 		it('throws on malformed percent-encoding', () => {

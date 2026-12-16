@@ -22,7 +22,7 @@ export async function storeInputs(context: vscode.ExtensionContext, inputs: Stor
 	await context.workspaceState.update(STORAGE_KEY, merged);
 }
 
-function mergeLineRanges(ranges: vscode.Range[]): vscode.Range[] {
+export function mergeLineRanges(ranges: vscode.Range[]): vscode.Range[] {
 	if (ranges.length === 0) {return [];}
 	const sorted = [...ranges].sort((a, b) => a.start.line - b.start.line);
 	const merged: vscode.Range[] = [sorted[0]];
@@ -49,7 +49,7 @@ function mergeLineRanges(ranges: vscode.Range[]): vscode.Range[] {
 	return merged;
 }
 
-function selectionToFullLineRange(document: vscode.TextDocument, sel: vscode.Selection): vscode.Range {
+export function selectionToFullLineRange(document: vscode.TextDocument, sel: vscode.Selection): vscode.Range {
 	return new vscode.Range(sel.start.line, 0, sel.end.line, document.lineAt(sel.end.line).range.end.character);
 }
 
