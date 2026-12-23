@@ -326,7 +326,7 @@
   },
   "overrides": {
     "diff": "^8.0.4",
-    "serialize-javascript": "^7.1.5",
+    "serialize-javascript": "^7.1.6",
     "minimatch": "^11.0.22",
     "glob": "^14.0.9"
   }
