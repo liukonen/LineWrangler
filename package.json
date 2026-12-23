@@ -287,7 +287,7 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/mocha": "^10.0.10",
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.12",
     "@types/vscode": "^1.150.0",
     "@vscode/test-cli": "^0.0.16",
     "@vscode/test-electron": "^3.1.0",
