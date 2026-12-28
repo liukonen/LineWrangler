@@ -1,0 +1,101 @@
+   body {
+      background-color: #f6f3ee;
+      color: #171412;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .espresso-bg {
+      background-color: #171412;
+      background-image:
+        radial-gradient(ellipse 72% 52% at 50% -12%, rgba(184, 111, 45, 0.17), transparent 64%),
+        radial-gradient(ellipse 48% 38% at 88% 92%, rgba(92, 122, 103, 0.14), transparent 60%);
+    }
+
+    .glass-nav {
+      background: rgba(246, 243, 238, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(23, 20, 18, 0.08);
+    }
+
+    .glass-panel {
+      background: rgba(23, 20, 18, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .code-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    /* Hero looping pipeline lines */
+    .pipe-line {
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pipe-line.is-dirty {
+      color: #c7bba8;
+      border-left: 2px solid rgba(217, 119, 6, 0.45);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .pipe-line.is-mid {
+      color: #f6f3ee;
+      border-left: 2px solid #b86f2d;
+      background: rgba(184, 111, 45, 0.12);
+    }
+    .pipe-line.is-clean {
+      color: #e4ede7;
+      border-left: 2px solid #5c7a67;
+      background: rgba(92, 122, 103, 0.16);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* MCP animated connectors */
+    @keyframes dashMove {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-dash {
+      stroke-dasharray: 6 6;
+      animation: dashMove 1.05s linear infinite;
+    }
+
+    @keyframes packetSlide {
+      0% { left: 0%; opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+      18% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { left: 100%; opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+    }
+    .packet-run {
+      animation: packetSlide 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes pulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(184, 111, 45, 0.36); }
+      50% { box-shadow: 0 0 0 10px rgba(184, 111, 45, 0); }
+    }
+    .mcp-pulse {
+      animation: pulseRing 2.4s ease-in-out infinite;
+    }
+
+    #toast {
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }

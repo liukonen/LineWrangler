@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LineWrangler — Tame Messy Text. Feed AI Only Clean Signal.</title>
+  <meta name="description" content="VS Code extension and standalone MCP stdio server for chaining deterministic line-transformation pipelines: truncate garbage columns, trim whitespace, sort, deduplicate, and wrap into SQL or JSON locally." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link  rel="stylesheet" href="index.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          },
+          colors: {
+            espresso: {
+              950: '#120f0d',
+              900: '#171412',
+              800: '#221d1a',
+              700: '#312a25',
+              600: '#5a5048'
+            },
+            parchment: {
+              50: '#fdfbf8',
+              100: '#f6f3ee',
+              200: '#ece6dc',
+              300: '#ddd4c6',
+              400: '#c7bba8'
+            },
+            saddle: {
+              100: '#f5e7d8',
+              300: '#dfa772',
+              400: '#ce8844',
+              500: '#b86f2d',
+              600: '#985921'
+            },
+            sage: {
+              100: '#e4ede7',
+              300: '#96b3a1',
+              400: '#739580',
+              500: '#5c7a67',
+              600: '#496252'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+</head>
+<body class="font-sans selection:bg-saddle-100 selection:text-espresso-900">
+
+  <!-- 1. Sticky Minimal Navbar -->
+  <header class="sticky top-0 z-50 glass-nav">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-espresso-900 text-saddle-400 flex items-center justify-center shadow-sm group-hover:bg-espresso-800 transition-colors">
+          <!-- Custom geometric lasso/rail SVG logo mark -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="5.5" rx="2.75" />
+            <path d="M4.5 14.5h15" />
+            <path d="M4.5 19h9.5" />
+            <circle cx="18" cy="19" r="1.75" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <span class="font-semibold tracking-tight text-espresso-900 text-[15px]">LineWrangler</span>
+      </a>
+
+      <nav aria-label="Primary" class="hidden md:flex items-center gap-7 text-[13px] font-medium text-espresso-600">
+        <a href="#pipelines" class="hover:text-espresso-900 transition-colors">Pipelines</a>
+        <a href="#commands" class="hover:text-espresso-900 transition-colors">All Commands</a>
+        <a href="#mcp-server" class="hover:text-espresso-900 transition-colors">MCP Server</a>
+        <a href="#features" class="hover:text-espresso-900 transition-colors">Features</a>
+        <a href="#install" class="hover:text-espresso-900 transition-colors">Install</a>
+      </nav>
+
+      <a
+        href="https://marketplace.visualstudio.com/items?itemName=LukeLiukonen.linewrangler"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-espresso-900 text-parchment-50 text-[13px] font-medium hover:bg-saddle-500 hover:text-espresso-950 transition-colors shadow-sm"
+      >
+        <span>VS Code Marketplace</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7M7 7h10v10" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- 2. Hero Section -->
+  <section id="top" class="espresso-bg text-parchment-50 relative overflow-hidden">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-20 sm:pb-24">
+      <div class="max-w-3xl mx-auto text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-[12px] font-mono text-saddle-300 tracking-wide mb-7">
+          <span class="w-1.5 h-1.5 rounded-full bg-sage-400"></span>
+          <span>Deterministic Text Pipelines · VS Code &amp; MCP Stdio</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-semibold tracking-tight leading-[1.07] text-parchment-50">
+          Turn messy raw lines<br />
+          <span class="text-transparent bg-clip-text bg-gradient-to-r from-saddle-300 via-saddle-400 to-parchment-200">
+            into clean, structured output.
+          </span>
+        </h1>
+
+        <p class="mt-6 text-base sm:text-lg text-parchment-300/90 leading-relaxed max-w-2xl mx-auto">
+          Chain zero-regex line transformations—truncate garbage columns, trim whitespace, sort by ID or timestamp, deduplicate, and wrap into SQL or JSON. Run them in VS Code or via the local <span class="text-parchment-50 font-medium">MCP stdio server</span> so AI agents never burn tokens on raw noise.
+        </p>
+
+        <div class="mt-9 flex flex-wrap items-center justify-center gap-3.5">
+          <a
+            href="#pipelines"
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-saddle-500 text-espresso-950 font-semibold text-sm hover:bg-saddle-400 transition-colors shadow-lg shadow-saddle-500/20"
+          >
+            Try Live Pipelines
+          </a>
+          <a
+            href="https://github.com/liukonen/LineWrangler"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white/[0.08] border border-white/15 text-parchment-50 font-medium text-sm hover:bg-white/[0.14] transition-colors"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+            </svg>
+            GitHub
+          </a>
+        </div>
+
+        <!-- Copyable quick install pill -->
+        <div class="mt-6 flex justify-center">
+          <button
+            type="button"
+            data-copy="ext install LukeLiukonen.linewrangler"
+            data-copy-msg="Copied: ext install LukeLiukonen.linewrangler"
+            class="copy-btn group inline-flex items-center gap-3 px-4 py-2 rounded-xl bg-espresso-950/85 border border-white/10 hover:border-saddle-400/60 transition-colors text-xs sm:text-[13px] font-mono text-parchment-200"
+          >
+            <span class="text-saddle-400 select-none">&gt;</span>
+            <span>ext install LukeLiukonen.linewrangler</span>
+            <span class="copy-label text-[11px] text-parchment-400 group-hover:text-saddle-300 transition-colors">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Animated Before -> Pipeline -> After Hero Visual -->
+      <div class="mt-14 max-w-4xl mx-auto">
+        <div class="glass-panel rounded-2xl overflow-hidden shadow-2xl shadow-black/50">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-white/[0.08] bg-espresso-950/70">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-white/15"></span>
+              <span class="ml-2 text-xs font-mono text-parchment-300/85">CSV → SQL Insert Pipeline</span>
+            </div>
+            <div id="hero-step-badge" class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white/[0.07] text-saddle-300 border border-white/10">
+              Before · Raw unordered CSV
+            </div>
+          </div>
+
+          <div class="p-4 sm:p-6 font-mono text-[12px] sm:text-[13px] leading-6 overflow-x-auto code-scroll">
+            <div id="hero-pipeline-lines" class="space-y-1.5 min-w-[480px]"></div>
+          </div>
+
+          <div class="px-4 sm:px-5 py-3 border-t border-white/[0.08] bg-espresso-950/75 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono">
+            <div class="flex items-center gap-2">
+              <span class="hero-dot w-2 h-2 rounded-full bg-saddle-400"></span>
+              <span class="text-parchment-300/85">1. Raw CSV</span>
+              <span class="text-white/20">→</span>
+              <span class="hero-dot w-2 h-2 rounded-full bg-white/20"></span>
+              <span class="text-parchment-400">2. Truncate Col 3</span>
+              <span class="text-white/20">→</span>
+              <span class="hero-dot w-2 h-2 rounded-full bg-white/20"></span>
+              <span class="text-parchment-400">3. Sort by ID</span>
+              <span class="text-white/20">→</span>
+              <span class="hero-dot w-2 h-2 rounded-full bg-white/20"></span>
+              <span class="text-parchment-400">4. Wrap SQL</span>
+            </div>
+            <span id="hero-status" class="text-sage-400">Ready</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Interactive Multi-Step Pipeline Playground -->
+  <section id="pipelines" class="py-20 sm:py-28 bg-parchment-100">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="max-w-2xl reveal">
+        <span class="text-[12px] font-mono uppercase tracking-widest text-saddle-600 font-semibold">Interactive Pipeline Playground</span>
+        <h2 class="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-espresso-900">
+          Chain small steps. Wrangle anything.
+        </h2>
+        <p class="mt-3 text-espresso-600 leading-relaxed">
+          Pick a real-world mess below and toggle individual steps on the rail—or hit <strong class="text-espresso-900">Run Full Pipeline</strong>—to watch LineWrangler transform raw text into clean, ready-to-paste output live.
+        </p>
+      </div>
+
+      <!-- Workflow Tabs -->
+      <div class="mt-10 flex flex-wrap gap-2 reveal" role="tablist" aria-label="Real-world pipeline workflows">
+        <button type="button" data-wf="csv-sql" class="wf-tab px-4 py-2.5 rounded-full text-sm font-medium transition-all bg-espresso-900 text-parchment-50 shadow-sm">
+          1. CSV → SQL Inserts
+        </button>
+        <button type="button" data-wf="debug-log" class="wf-tab px-4 py-2.5 rounded-full text-sm font-medium transition-all bg-parchment-200 text-espresso-700 hover:bg-parchment-300">
+          2. Debug Log Rescue
+        </button>
+        <button type="button" data-wf="whitespace" class="wf-tab px-4 py-2.5 rounded-full text-sm font-medium transition-all bg-parchment-200 text-espresso-700 hover:bg-parchment-300">
+          3. Whitespace &amp; List Polish
+        </button>
+        <button type="button" data-wf="url-batch" class="wf-tab px-4 py-2.5 rounded-full text-sm font-medium transition-all bg-parchment-200 text-espresso-700 hover:bg-parchment-300">
+          4. URL / Config Batching
+        </button>
+      </div>
+
+      <!-- Playground Card -->
+      <div class="mt-6 rounded-2xl border border-parchment-300 bg-white shadow-sm overflow-hidden reveal">
+        <!-- Pipeline Step Rail -->
+        <div class="p-4 sm:p-5 bg-parchment-50 border-b border-parchment-200">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+            <div class="text-xs font-mono text-espresso-600 uppercase tracking-wider font-semibold" id="wf-subtitle">
+              Click any step to toggle it on/off
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="wf-run-all" class="px-3.5 py-1.5 rounded-lg bg-espresso-900 text-parchment-50 text-xs font-medium hover:bg-saddle-500 hover:text-espresso-950 transition-colors">
+                Run Full Pipeline
+              </button>
+              <button type="button" id="wf-reset" class="px-3.5 py-1.5 rounded-lg bg-parchment-200 text-espresso-800 text-xs font-medium hover:bg-parchment-300 transition-colors">
+                Reset
+              </button>
+            </div>
+          </div>
+
+          <div id="wf-steps-rail" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Before / After Panes -->
+        <div class="p-5 sm:p-6 grid lg:grid-cols-2 gap-5">
+          <!-- Raw Input -->
+          <div class="rounded-xl bg-espresso-950 text-parchment-100 overflow-hidden border border-espresso-800 flex flex-col">
+            <div class="px-4 py-2.5 bg-espresso-900 border-b border-white/[0.08] flex items-center justify-between text-[11px] font-mono">
+              <span class="text-saddle-300">Raw Input Buffer</span>
+              <span id="wf-in-stats" class="text-parchment-400">0 lines · 0 bytes</span>
+            </div>
+            <pre id="wf-input-view" class="p-4 font-mono text-[12px] leading-6 h-[250px] overflow-auto code-scroll text-parchment-300/90 flex-1 whitespace-pre"></pre>
+          </div>
+
+          <!-- Live Output -->
+          <div class="rounded-xl bg-espresso-950 text-parchment-100 overflow-hidden border border-espresso-800 flex flex-col">
+            <div class="px-4 py-2.5 bg-espresso-900 border-b border-white/[0.08] flex items-center justify-between gap-2 text-[11px] font-mono">
+              <span class="text-sage-300">Transformed Output</span>
+              <div class="flex items-center gap-2.5">
+                <span id="wf-out-stats" class="text-parchment-400">0 lines · 0 bytes</span>
+                <button type="button" id="wf-copy-btn" class="px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white/[0.16] text-parchment-100 transition-colors">
+                  Copy
+                </button>
+              </div>
+            </div>
+            <pre id="wf-output-view" class="p-4 font-mono text-[12px] leading-6 h-[250px] overflow-auto code-scroll text-parchment-50 flex-1 whitespace-pre"></pre>
+          </div>
+        </div>
+
+        <!-- Bottom Live Telemetry Bar -->
+        <div class="px-5 sm:px-6 py-3.5 bg-parchment-50 border-t border-parchment-200 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+          <div class="flex flex-wrap items-center gap-4 text-espresso-700">
+            <span>Lines: <strong id="wf-delta-lines" class="text-espresso-900">—</strong></span>
+            <span>Bytes: <strong id="wf-delta-bytes" class="text-espresso-900">—</strong></span>
+            <span>Est. Tokens: <strong id="wf-delta-tokens" class="text-sage-600">—</strong></span>
+          </div>
+          <span id="wf-active-count" class="text-saddle-600 font-medium">0 / 4 steps active</span>
+        </div>
+        <div class="px-5 sm:px-6 py-2 bg-parchment-100/70 border-t border-parchment-200 text-[11px] font-mono text-espresso-600">
+          Token estimates use ~4 chars/token (<code class="text-espresso-800">Math.ceil(chars / 4)</code>), computed live from the exact text shown.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3b. Complete Command Reference & Live Demo (All 24 Functions) -->
+  <section id="commands" class="py-20 sm:py-24 bg-parchment-50 border-t border-parchment-200">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="max-w-2xl reveal">
+        <span class="text-[12px] font-mono uppercase tracking-widest text-saddle-600 font-semibold">Complete Command Reference</span>
+        <h2 class="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-espresso-900">
+          Every single function, live.
+        </h2>
+        <p class="mt-3 text-espresso-600 leading-relaxed">
+          Browse all 24 built-in LineWrangler commands across 5 categories. Click any row to load its example into the live runner, or tweak the input and parameter yourself.
+        </p>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-3 reveal" role="tablist" aria-label="Command categories">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-cmd-cat="all" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-espresso-900 text-parchment-50 shadow-sm transition-all">All (24)</button>
+          <button type="button" data-cmd-cat="Cut & Affix" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-parchment-200 text-espresso-700 hover:bg-parchment-300 transition-all">Cut &amp; Affix</button>
+          <button type="button" data-cmd-cat="Line Tools" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-parchment-200 text-espresso-700 hover:bg-parchment-300 transition-all">Line Tools</button>
+          <button type="button" data-cmd-cat="Encoding" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-parchment-200 text-espresso-700 hover:bg-parchment-300 transition-all">Encoding</button>
+          <button type="button" data-cmd-cat="Lists" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-parchment-200 text-espresso-700 hover:bg-parchment-300 transition-all">Lists</button>
+          <button type="button" data-cmd-cat="XML" class="cmd-cat-tab px-4 py-2 rounded-full text-xs font-medium bg-parchment-200 text-espresso-700 hover:bg-parchment-300 transition-all">XML</button>
+        </div>
+        <button type="button" id="cmd-matrix-toggle" class="text-xs font-mono text-espresso-600 hover:text-espresso-900 underline underline-offset-4">
+          Compact table view
+        </button>
+      </div>
+
+      <!-- Command Picker Pills -->
+      <div id="cmd-pill-bar" class="mt-4 flex flex-wrap gap-1.5 reveal" aria-label="Choose a command to test"></div>
+
+      <!-- Live Single-Function Sandbox -->
+      <div class="mt-4 rounded-2xl border border-parchment-300 bg-white shadow-sm overflow-hidden reveal">
+          <div class="px-5 py-3.5 bg-parchment-50 border-b border-parchment-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="cmd-active-cat" class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-saddle-100 text-saddle-600 font-semibold">Cut &amp; Affix</span>
+                <h3 id="cmd-active-name" class="text-sm font-semibold text-espresso-900">Cut at first delimiter, keep left</h3>
+              </div>
+              <p id="cmd-active-desc" class="text-xs text-espresso-600 mt-1">Removes the delimiter and everything after the first delimiter.</p>
+            </div>
+            <div id="cmd-param-wrap" class="flex items-center gap-2">
+              <label for="cmd-param-input" id="cmd-param-label" class="text-xs font-mono text-espresso-700">delimiter:</label>
+              <input id="cmd-param-input" type="text" value="=" class="w-24 px-2.5 py-1 rounded-lg border border-parchment-300 bg-white font-mono text-xs text-espresso-900 focus:outline-none focus:border-saddle-400" />
+            </div>
+          </div>
+
+        <div class="p-5 grid md:grid-cols-2 gap-4">
+          <div class="flex flex-col">
+            <label for="cmd-live-in" class="text-[11px] font-mono uppercase tracking-wider text-espresso-600 mb-1.5">Input (editable)</label>
+            <textarea id="cmd-live-in" rows="4" class="w-full rounded-xl bg-espresso-950 text-parchment-100 border border-espresso-800 p-3 font-mono text-xs leading-6 focus:outline-none focus:border-saddle-400"></textarea>
+          </div>
+          <div class="flex flex-col">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-mono uppercase tracking-wider text-sage-600">Live Output</span>
+              <button type="button" id="cmd-copy-out" class="text-[11px] font-mono px-2 py-0.5 rounded bg-parchment-200 hover:bg-parchment-300 text-espresso-800 transition-colors">Copy</button>
+            </div>
+            <pre id="cmd-live-out" class="w-full rounded-xl bg-espresso-950 text-sage-300 border border-espresso-800 p-3 font-mono text-xs leading-6 min-h-[118px] whitespace-pre-wrap overflow-auto code-scroll"></pre>
+          </div>
+        </div>
+
+        <!-- Optional Collapsible Matrix (hidden by default) -->
+        <div id="cmd-matrix-wrap" class="hidden border-t border-parchment-200 bg-parchment-50/70 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-parchment-200 font-mono text-[11px] text-espresso-600">
+                <th class="py-2.5 px-4">Command</th>
+                <th class="py-2.5 px-4">Category</th>
+                <th class="py-2.5 px-4">Param</th>
+                <th class="py-2.5 px-4">Sample Output</th>
+              </tr>
+            </thead>
+            <tbody id="cmd-matrix-body" class="divide-y divide-parchment-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Interactive MCP Stdio Server Section -->
+  <section id="mcp-server" class="py-20 sm:py-28 espresso-bg text-parchment-50">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal">
+        <div class="max-w-2xl">
+          <span class="text-[12px] font-mono uppercase tracking-widest text-saddle-300 font-semibold">MCP Stdio Server · Noise Reduction &amp; Token Cost</span>
+          <h2 class="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-parchment-50">
+            Cut the noise before it hits your prompt bill.
+          </h2>
+          <p class="mt-3 text-parchment-300/85 leading-relaxed">
+            Modern models have large context windows—the real bottleneck is <strong class="text-parchment-50">token cost, latency, and signal-to-noise</strong>. Your agent calls LineWrangler's local <code class="font-mono text-saddle-300 bg-white/[0.07] px-1.5 py-0.5 rounded text-[13px]">stdio</code> server to truncate garbage, filter logs, sort, and deduplicate <strong>on disk</strong>—so reasoning stays fast and focused.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-mcp="wrangle_pipeline" class="mcp-tab px-4 py-2 rounded-full text-xs font-mono font-medium bg-saddle-500 text-espresso-950 transition-all">wrangle_pipeline</button>
+          <button type="button" data-mcp="transform_and_filter" class="mcp-tab px-4 py-2 rounded-full text-xs font-mono font-medium bg-white/[0.08] text-parchment-200 border border-white/15 hover:bg-white/[0.14] transition-all">transform_and_filter</button>
+          <button type="button" data-mcp="sort_and_dedupe" class="mcp-tab px-4 py-2 rounded-full text-xs font-mono font-medium bg-white/[0.08] text-parchment-200 border border-white/15 hover:bg-white/[0.14] transition-all">sort_and_dedupe</button>
+        </div>
+      </div>
+
+      <!-- Flow Diagram -->
+      <div class="mt-12 glass-panel rounded-2xl p-6 sm:p-8 reveal">
+        <div class="grid md:grid-cols-11 gap-4 items-center">
+          <!-- Node 1: Raw File on Disk -->
+          <div class="md:col-span-2 rounded-xl bg-espresso-950/85 border border-white/10 p-4 text-center">
+            <div class="font-semibold text-sm text-parchment-50">Raw File</div>
+            <div id="mcp-raw-meta" class="text-[10px] font-mono text-saddle-300 mt-1 break-words">—</div>
+          </div>
+
+          <!-- Connector 1 -->
+          <div class="md:col-span-1 flex items-center justify-center relative h-6">
+            <div class="w-full h-[2px] bg-white/15 relative overflow-visible">
+              <div id="mcp-pkt-1" class="absolute top-1/2 left-0 w-2.5 h-2.5 rounded-full bg-saddle-400 shadow-lg shadow-saddle-400/50 opacity-0 pointer-events-none"></div>
+            </div>
+          </div>
+
+          <!-- Node 2: LineWrangler MCP Stdio Server -->
+          <div class="md:col-span-3 rounded-xl bg-espresso-950/90 border border-saddle-400/40 p-4 text-center mcp-pulse">
+            <div class="font-semibold text-sm text-saddle-300">LineWrangler MCP</div>
+            <div id="mcp-status-text" class="text-[11px] font-mono text-parchment-300 mt-1">stdio · ready</div>
+          </div>
+
+          <!-- Connector 2 -->
+          <div class="md:col-span-1 flex items-center justify-center relative h-6">
+            <div class="w-full h-[2px] bg-white/15 relative overflow-visible">
+              <div id="mcp-pkt-2" class="absolute top-1/2 left-0 w-2.5 h-2.5 rounded-full bg-sage-400 shadow-lg shadow-sage-400/50 opacity-0 pointer-events-none"></div>
+            </div>
+          </div>
+
+          <!-- Node 3: Clean Context Output -->
+          <div class="md:col-span-2 rounded-xl bg-espresso-950/85 border border-white/10 p-4 text-center">
+            <div class="font-semibold text-sm text-parchment-50">Clean Context</div>
+            <div id="mcp-clean-meta" class="text-[10px] font-mono text-sage-300 mt-1 break-words">—</div>
+          </div>
+
+          <!-- Connector 3 -->
+          <div class="md:col-span-1 flex items-center justify-center relative h-6">
+            <div class="w-full h-[2px] bg-white/15 relative overflow-visible">
+              <div id="mcp-pkt-3" class="absolute top-1/2 left-0 w-2.5 h-2.5 rounded-full bg-sage-300 shadow-lg shadow-sage-300/50 opacity-0 pointer-events-none"></div>
+            </div>
+          </div>
+
+          <!-- Node 4: AI Agent -->
+          <div class="md:col-span-1 rounded-xl bg-espresso-950/85 border border-white/10 p-3 text-center">
+            <div class="font-semibold text-xs text-parchment-50">AI Agent</div>
+            <div class="text-[10px] font-mono text-sage-300 mt-1">fast</div>
+          </div>
+        </div>
+
+        <!-- Live Context Tokens Delta Meter -->
+        <div class="mt-8 p-4 sm:p-5 rounded-xl bg-espresso-950/80 border border-white/[0.08]">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mb-2.5">
+            <span class="text-parchment-300">
+              <span id="mcp-delta-label">Est. Tokens</span> (<span id="mcp-tok-before">0</span> → <strong id="mcp-tok-after" class="text-sage-300">0</strong> tokens)
+            </span>
+            <span id="mcp-tok-pct" class="text-sage-300 font-semibold">—</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-white/[0.06] overflow-hidden">
+            <div id="mcp-tok-bar" class="h-full rounded-full bg-gradient-to-r from-saddle-500 to-sage-400 transition-all duration-700" style="width: 0%"></div>
+          </div>
+          <div class="mt-2.5 text-[11px] font-mono text-parchment-400">
+            Token estimates use ~4 chars/token (<code class="text-parchment-200">Math.ceil(chars / 4)</code>), computed live from the exact generated text buffer for this example.
+          </div>
+        </div>
+
+        <!-- JSON-RPC Request / Response -->
+        <div class="mt-6 grid lg:grid-cols-2 gap-5">
+          <div class="rounded-xl bg-espresso-950/90 border border-white/[0.08] p-4 overflow-x-auto code-scroll">
+            <div class="flex items-center justify-between text-[11px] font-mono pb-2 mb-2 border-b border-white/[0.07]">
+              <span class="text-parchment-400">Request (stdin)</span>
+              <span class="text-saddle-300">agent → LineWrangler</span>
+            </div>
+            <pre id="mcp-req" class="font-mono text-[12px] leading-relaxed text-parchment-200 whitespace-pre"></pre>
+          </div>
+
+          <div class="rounded-xl bg-espresso-950/90 border border-white/[0.08] p-4 overflow-x-auto code-scroll">
+            <div class="flex items-center justify-between text-[11px] font-mono pb-2 mb-2 border-b border-white/[0.07]">
+              <span class="text-parchment-400">Response (stdout)</span>
+              <span class="text-sage-300">LineWrangler → agent</span>
+            </div>
+            <pre id="mcp-res" class="font-mono text-[12px] leading-relaxed text-parchment-200 whitespace-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 6-Card Bento Feature Grid -->
+  <section id="features" class="py-20 sm:py-28 bg-parchment-100">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="max-w-2xl reveal">
+        <span class="text-[12px] font-mono uppercase tracking-widest text-saddle-600 font-semibold">Capabilities</span>
+        <h2 class="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-espresso-900">
+          Built for real data wrangling, zero regex headaches.
+        </h2>
+      </div>
+
+      <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-3 gap-5 reveal">
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-espresso-900 text-saddle-400 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h5l3 6 3-6h5" /><path d="M4 18h16" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Chained Deterministic Pipelines</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Compose simple, predictable operations in sequence—save and replay the exact same pipeline across any file.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-saddle-100 text-saddle-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" /><path d="m17 14 4 4-4 4" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Truncate Start/End &amp; Columns</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Chop off garbage trailing CSV columns, noisy log prefixes, or query strings after any delimiter in one step.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Smart Sort (Alpha, Numeric, Timestamp)</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Sort unordered IDs numerically (not lexicographically), order ISO-8601 logs chronologically, or alphabetize clean lists.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-saddle-100 text-saddle-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Prefix/Suffix Injection</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Wrap every line effortlessly into SQL <code class="font-mono text-xs">INSERT</code> statements, JSON arrays, `.env` exports, or Markdown checklists.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-parchment-200 text-espresso-800 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Trim Start / Trim End &amp; Space Cleanup</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Strip stray leading/trailing tabs, collapse double spaces, and eliminate empty lines and exact duplicates cleanly.</p>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-parchment-300 p-6 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-sage-100 text-sage-600 flex items-center justify-center mb-4">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 4 5v6c0 5.5 3.8 10.7 8 12 4.2-1.3 8-6.5 8-12V5l-8-3z" /><path d="m9 12 2 2 4-4" /></svg>
+          </div>
+          <h3 class="font-semibold text-espresso-900">Local-First MCP Stdio Server</h3>
+          <p class="mt-2 text-sm text-espresso-600 leading-relaxed">Zero data leaves disk until filtered. Execute heavy cleanup locally so LLMs only see clean, compact signal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Tabbed Quick Install Section -->
+  <section id="install" class="py-20 sm:py-28 bg-parchment-200/75 border-t border-parchment-300">
+    <div class="max-w-4xl mx-auto px-5 sm:px-8 reveal">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="text-[12px] font-mono uppercase tracking-widest text-saddle-600 font-semibold">Quick Install</span>
+        <h2 class="mt-2.5 text-3xl sm:text-4xl font-semibold tracking-tight text-espresso-900">
+          Ready in seconds.
+        </h2>
+        <p class="mt-3 text-espresso-600">
+          Install via VS Code, Open VSX, or drop the stdio configuration directly into your MCP client.
+        </p>
+      </div>
+
+      <div class="mt-10 rounded-2xl overflow-hidden bg-espresso-950 text-parchment-50 shadow-xl border border-espresso-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 bg-espresso-900 border-b border-white/[0.08]">
+          <div class="flex items-center gap-1" role="tablist">
+            <button type="button" data-install="vscode" class="install-tab px-4 py-2.5 text-xs font-medium rounded-t-lg border-b-2 border-saddle-400 text-parchment-50 bg-espresso-950">
+              VS Code CLI
+            </button>
+            <button type="button" data-install="openvsx" class="install-tab px-4 py-2.5 text-xs font-medium rounded-t-lg border-b-2 border-transparent text-parchment-400 hover:text-parchment-100">
+              Open VSX
+            </button>
+            <button type="button" data-install="mcp" class="install-tab px-4 py-2.5 text-xs font-medium rounded-t-lg border-b-2 border-transparent text-parchment-400 hover:text-parchment-100">
+              MCP JSON Config
+            </button>
+          </div>
+          <button
+            type="button"
+            id="copy-install-btn"
+            class="mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] text-xs font-mono text-parchment-100 transition-colors"
+          >
+            Copy
+          </button>
+        </div>
+
+        <pre id="install-code" class="p-5 sm:p-6 font-mono text-[12px] sm:text-[13px] leading-relaxed text-parchment-100 overflow-x-auto code-scroll whitespace-pre"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Clean Minimal Footer -->
+  <footer class="bg-parchment-100 border-t border-parchment-300">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-espresso-600">
+      <div class="flex items-center gap-2.5">
+        <div class="w-6 h-6 rounded-md bg-espresso-900 text-saddle-400 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="5.5" rx="2.75" />
+            <path d="M4.5 14.5h15M4.5 19h9.5" />
+          </svg>
+        </div>
+        <span>LineWrangler · Luke Liukonen (<span class="font-mono text-xs">LukeLiukonen</span>)</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-6 text-[13px]">
+        <a href="https://github.com/liukonen/LineWrangler" target="_blank" rel="noopener noreferrer" class="hover:text-espresso-900 transition-colors">liukonen/LineWrangler</a>
+        <a href="https://marketplace.visualstudio.com/items?itemName=LukeLiukonen.linewrangler" target="_blank" rel="noopener noreferrer" class="hover:text-espresso-900 transition-colors">VS Code Marketplace</a>
+        <a href="https://liukonen.dev" target="_blank" rel="noopener noreferrer" class="hover:text-espresso-900 transition-colors">liukonen.dev</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-espresso-900 text-parchment-50 text-xs font-mono shadow-xl border border-white/10 opacity-0 pointer-events-none translate-y-2">
+    Copied!
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>
