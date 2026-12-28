@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
-  
+
 env:
   GIT_DEFAULT_HASH: sha256
 
@@ -25,6 +25,11 @@ jobs:
           node-version: 26.15.1
           cache: npm
 
+      - name: Sync version from tag
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          node -e "const fs=require('fs'); const pkg=JSON.parse(fs.readFileSync('package.json')); pkg.version=process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(pkg,null,2)+'\n'); const lock=JSON.parse(fs.readFileSync('package-lock.json')); lock.version=process.argv[1]; lock.packages && lock.packages[''].version=process.argv[1]; fs.writeFileSync('package-lock.json', JSON.stringify(lock,null,2)+'\n');" "$TAG_VERSION"
+
       - name: Install dependencies
         run: npm ci
 
@@ -37,14 +42,13 @@ jobs:
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-      # - name: Verify Tag Matches Version
-      #   run: |
-      #     EXPECTED="v${{ steps.version.outputs.version }}"
-
-      #     if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
-      #       echo "::error::Tag $GITHUB_REF_NAME does not match $EXPECTED"
-      #       exit 1
-      #     fi
+      - name: Verify Tag Matches Version
+        run: |
+          EXPECTED="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package version $EXPECTED"
+            exit 1
+          fi
 
       - name: Install packaging tools
         run: |
@@ -60,16 +64,6 @@ jobs:
 
 
 
-      # - name: Publish to VS Code Marketplace
-      #   run: |
-      #     vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
-
-
-      #- name: Publish to Open VSX
-      #  run: |
-      #    ovsx publish \
-      #      "${{ steps.package.outputs.vsix }}" \
-      #      --trusted-publishing
 
       # - name: Create GitHub Release
       #   uses: softprops/action-gh-release@v2
@@ -81,7 +75,17 @@ jobs:
       - name: Attach VSIX to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          #tag_name: ${{ github.ref_name }}
-          tag_name: "v0.1.1"
+          tag_name: ${{ github.ref_name }}
           files: ${{ steps.package.outputs.vsix }}
           generate_release_notes: true
+
+      - name: Publish to VS Code Marketplace
+        run: |
+          vsce publish --oidc --packagePath "${{ steps.package.outputs.vsix }}"
+
+
+      - name: Publish to Open VSX
+        run: |
+          ovsx publish \
+            "${{ steps.package.outputs.vsix }}" \
+            --trusted-publishing
